@@ -35,5 +35,22 @@ def review_view(review):
     }
 
 
+def booking_view(booking):
+    return {
+        "id": booking.id, "frame": booking.frame, "batch": booking.batch,
+        "slot": booking.slot, "status": booking.status, "needed": booking.needed,
+        "collected": len(booking.extra), "created_at": utc(booking.created_at),
+        "merged_at": utc(booking.merged_at),
+    }
+
+
+def topup_view(plan, bookings):
+    return {
+        "id": plan.id, "run_id": plan.run_id, "slots": plan.slots, "target_size": plan.target,
+        "actor": plan.actor, "created_at": utc(plan.created_at),
+        "bookings": [booking_view(booking) for booking in bookings],
+    }
+
+
 def audit_view(event):
     return {"actor": event.actor, "action": event.action, "subject": event.subject, "created_at": utc(event.created_at)}

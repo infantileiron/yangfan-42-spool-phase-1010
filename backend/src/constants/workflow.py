@@ -17,3 +17,10 @@ class Stage(str, Enum):
 class Decision(str, Enum):
     APPROVE = "approve"
     HOLD = "hold"
+
+
+class Booking(str, Enum):
+    PENDING = "待开测"
+    STARTED = "开测中"
+    MERGED = "已并入"
+    CANCELLED = "已取消"

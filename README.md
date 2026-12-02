@@ -19,6 +19,8 @@
 | 落纱相位记录 | `GET /api/datasets` 查询，`POST /api/datasets` 按内容哈希登记 CSV |
 | 相位窗验算 | `POST /api/runs` 提交异步计算，`GET /api/runs/{id}` 读取状态、结果和指标 |
 | 绕线架复验检查 | `GET /api/domain/spool-recheck/{run_id}` 提供下游结构化数据，`GET /api/runs/{id}/csv` 导出明细 |
+| 夜班补测调度 | `POST /api/runs/{id}/topup` 按过关机会排约，`GET /api/runs/{id}/topup` 读取计划与预约 |
+| 补测读数 | `POST /api/bookings/{id}/start` 开测，`POST /api/bookings/{id}/readings` 提交追加读数 |
 | 相位复验单 | `POST /api/runs/{id}/review` 复核签发，`GET /api/runs/{id}/handoff.csv` 导出已签发项目 |
 | 审计 | `GET /api/audit` 读取导入、计算、签发、退回记录 |
 
@@ -39,6 +41,12 @@
 运行参数 `window_width` 默认 42，范围 18–90。每个复验窗按固定弧长搜索，360° 与零位连续。
 
 数据不足或输入口径不成立时，任务返回 `failed` 及诊断信息。演示使用固定种子；可用数据版本 SHA-256、运行参数与依赖版本复现。
+
+## 夜班补测
+
+台架时段紧张时，分析员为计算单创建一份补测计划（`slots` 时段数、`target_size` 各批预定测次）。按各复验批已测次数与命中数，以模型窗口概率为先验做 Beta 后验预测，精确估计补足预定测次后整架通过原验收门槛的机会，按机会从高到低整架排约，无望或已达标的架不占时段。同一计算单只有一份计划，重复提交不重复占位；并发预约由数据库唯一约束保证不占同一时段。
+
+追加读数分批提交，收齐该批预定次数才并入原批；并入后自动重排未开测的预约，已开测的安排照旧。复验检查接口逐架给出预约状态、补足后过关机会和补测后判定。
 
 ## 启动
 

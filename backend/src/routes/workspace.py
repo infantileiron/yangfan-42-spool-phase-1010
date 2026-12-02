@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends
 from src.business.profile import PROFILE
 from src.controllers import workspace
 from src.routes.dependencies import analyst, current_account, reviewer
-from src.schemas.requests import Import, ReviewRequest, RunRequest
-from src.services import audit, datasets, exports, reviews, runs
+from src.schemas.requests import Import, ReadingsRequest, ReviewRequest, RunRequest, TopupRequest
+from src.services import audit, datasets, exports, reviews, runs, topups
 
 router = APIRouter(dependencies=[Depends(current_account)])
 
@@ -46,6 +46,24 @@ router.add_api_route("/runs/{run_id}/handoff.csv", exports.signed_download, meth
 @router.post("/runs/{run_id}/review", status_code=201)
 def review_run(run_id: str, body: ReviewRequest, account=Depends(reviewer)):
     return reviews.sign(run_id, body, account.email)
+
+
+@router.post("/runs/{run_id}/topup")
+def create_topup(run_id: str, body: TopupRequest, account=Depends(analyst)):
+    return topups.create(run_id, body, account.email)
+
+
+router.add_api_route("/runs/{run_id}/topup", topups.details, methods=["GET"])
+
+
+@router.post("/bookings/{booking_id}/start")
+def start_booking(booking_id: str, account=Depends(analyst)):
+    return topups.start(booking_id, account.email)
+
+
+@router.post("/bookings/{booking_id}/readings")
+def collect_readings(booking_id: str, body: ReadingsRequest, account=Depends(analyst)):
+    return topups.collect(booking_id, body, account.email)
 
 
 router.add_api_route("/reviews", reviews.list_reviews, methods=["GET"])

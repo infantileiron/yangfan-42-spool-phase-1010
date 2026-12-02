@@ -5,15 +5,11 @@ MAX_COVERAGE_SHIFT = 0.25
 MIN_BATCH_RATE = 0.5
 
 
-def frame_card(frame, batches, windows, model):
-    mass = sum(window.mass for window in windows)
-    total = sum(len(batch.angles) for batch in batches)
-    checks = [{
-        "batch": batch.batch, "size": len(batch.angles),
-        "coverage": coverage(batch.angles, windows),
-    } for batch in batches]
+def evaluate(checks, mass, has_windows):
+    """原验收门槛：总命中至少 65%、单批至少 50%、与模型概率之差不超过 25 个百分点。"""
+    total = sum(item["size"] for item in checks)
     blind = sum(item["coverage"] * item["size"] for item in checks) / total
-    if not windows:
+    if not has_windows:
         action, reason = "重采基准", "参考组未发现达标相位窗口"
     elif blind < MIN_HOLDOUT or min(item["coverage"] for item in checks) < MIN_BATCH_RATE:
         action, reason = "复验故障组", "独立复验或单批命中不足"
@@ -21,6 +17,17 @@ def frame_card(frame, batches, windows, model):
         action, reason = "复验故障组", "模型概率与复验占比相差超限"
     else:
         action, reason = "待签复验窗口", "总命中、单批命中及概率差均达标"
+    return blind, action, reason
+
+
+def frame_card(frame, batches, windows, model):
+    mass = sum(window.mass for window in windows)
+    total = sum(len(batch.angles) for batch in batches)
+    checks = [{
+        "batch": batch.batch, "size": len(batch.angles),
+        "coverage": coverage(batch.angles, windows),
+    } for batch in batches]
+    blind, action, reason = evaluate(checks, mass, bool(windows))
     primary = windows[0] if windows else None
     row = {
         "sample_id": frame, "windows": len(windows), "mass": round(mass, 6),
