@@ -1,0 +1,41 @@
+{
+  "title": "蒲环纺机·环形绕线架落纱相位复验",
+  "subtitle": "将台架编码器角度拟合为完整的周期密度，生成旋转一圈内的复验相位窗。",
+  "team": "蒲环纺机售后试验室 · 7 人，负责检修后的环形绕线架空载复验。",
+  "workflow": "检修员在围护内完成空载测试，用编码器记录落纱触发相位。复验班按照参考组的典型触发角度复测和查找偏移批。",
+  "pain_points": ["接近 359° 和 1° 的同一位置容易被表格分成两段。","只有圆均值时会掩盖同架的第二个常见触发位置。","一批偏离可能被另一批正常测次抵消，需要按复验批逐批检查。"],
+  "upstream": "读取按绕线架与参考或复验批标识的编码器角度 CSV。",
+  "downstream": "将已签发的复验窗口和值班员要复测的异常批号交给台架班。",
+  "labels": {"datasets":"落纱相位记录","runs":"相位窗验算","results":"绕线架复验检查","handoff":"相位复验单","input":"编码器相位 CSV","action":"计算复验窗口"},
+  "algorithm": "环形 von Mises 核密度与弧段概率质量",
+  "method": "每个参考相位贡献等权 von Mises 核，密度与 exp(64·cos(θ−θᵢ)) 成正比，使用 2πI₀(64) 归一化。以 1° 为间距枚举与输入宽度相同的弧段，借助周期 CDF 差计算概率质量。按局部极大的概率质量选至多 3 段，单段至少 12%，各段互不重叠，起止可跨 0°。用独立复验批的实际弧段命中率评估，总体至少 65%、每批至少 50%，与模型概率之差不超过 25 个百分点。窗口是台架复测位置建议。",
+  "seed_name": "蒲环_落纱触发相位复验_2026-11-29.csv",
+  "scenario": ["08:15 检修员导出蒲环_落纱触发相位复验_2026-11-29.csv。","08:30 核查 3 台绕线架，每台两参考批 80 次和两复验批 50 次。","08:45 输入 42° 的固定复验窗宽。","08:50 核对 PH-R03 首选窗从 336° 至 18°，同时覆盖零位两侧。","09:05 将 PH-R07-V1 零命中偏移批交故障组复验。","09:20 复核员签发 PH-R03 和 PH-R11 复验窗。"],
+  "columns": [
+    {"key":"sample_id","label":"测次编号","type":"text"},
+    {"key":"frame","label":"绕线架编号","type":"text"},
+    {"key":"batch","label":"台架试验批号","type":"text"},
+    {"key":"split","label":"样本用途","type":"text","choices":["参考","复验"]},
+    {"key":"phase_deg","label":"落纱编码器相位（°）","type":"number","min":0,"max":360}
+  ],
+  "parameter": {"key":"window_width","label":"单个相位窗宽（°）","default":42,"min":18,"max":90,"step":1,"description":"每个复验窗按固定弧长搜索，360° 与零位连续。"},
+  "result_columns": [
+    {"key":"sample_id","label":"绕线架"},{"key":"windows","label":"合计相位窗"},
+    {"key":"mass","label":"窗口概率质量"},{"key":"blind_share","label":"独立复验命中率"},
+    {"key":"blind_count","label":"复验样本数"},{"key":"primary_center","label":"首选窗中心（°）"},
+    {"key":"primary_wraps","label":"是否跨零位"},{"key":"decision","label":"复验决定"},{"key":"reason","label":"决定依据"}
+  ],
+  "chart": {"key":"mass","label":"入选窗口总概率"},
+  "verification": {
+    "path":"/api/domain/spool-recheck/{run_id}",
+    "assertions":[
+      {"sample_id":"PH-R03","key":"decision","value":"待签复验窗口"},
+      {"sample_id":"PH-R03","key":"primary_wraps","value":true},
+      {"sample_id":"PH-R03","key":"primary_center","min":355,"max":359},
+      {"sample_id":"PH-R03","key":"mass","min":0.98,"max":1.0},
+      {"sample_id":"PH-R07","key":"decision","value":"复验故障组"},
+      {"sample_id":"PH-R07","key":"blind_share","value":0.5},
+      {"sample_id":"PH-R11","key":"windows","value":2}
+    ]
+  }
+}
